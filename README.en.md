@@ -1,5 +1,7 @@
 # Qwen4-35B-A3B Loop Adapter — What Didn't Work
 
+[中文](README.md) · **English**
+
 > A complete record of attempting **adaptive loop depth** on a 56.8B MoE model
 > with only **28 GB of VRAM** (RTX 4070 12 GB + Tesla V100 16 GB).
 >
