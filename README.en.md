@@ -100,3 +100,41 @@ route_mask.py       # masked conditional exclusion routing
 - Bojie Li — the 98.5% pass-through mechanism finding
 
 MIT License.
+
+
+---
+
+## Update 2026-12-06 — Pass-2 exclusive adapter & MBPP benchmark
+
+### Pass-2 exclusive LoRA + KL anchoring: training works, task gain is zero
+
+Loss: CE only on error positions (P1 wrong or confidence < 0.7), KL(P1||P2) on stable positions — mathematically blocks the "sharpen 0.8 to 0.99 to lower loss" shortcut.
+
+Training hit the target: error-position CE dropped 43% (3.40 → 1.95), KL held at 0.06, zero damage on stable positions.
+
+But on 200 paired GSM8K questions:
+
+| | T=1 | T=2 |
+|---|---|---|
+| Accuracy | 88.0% (176/200) | 89.5% (179/200) |
+| fixed / broke | — | 8 / 5 |
+| McNemar | — | **p = 0.58 (not significant)** |
+
+The effect regressed with sample size: 6:1 at 70 questions (p=0.13) → 8:5 at 200 (p=0.58).
+
+### New benchmark: MBPP
+
+GSM8K is saturated at 88% — only 12% headroom. Switched to MBPP (execution-based grading):
+
+| Config | pass@1 |
+|---|---|
+| Pass-1 baseline | **60.0%** (18/30) |
+| Pass-2 (GSM8K adapter) | 60.0% (18/30) |
+| MoE re-route consult α=0.3 | 56.7% (17/30) |
+| Soft-token embedding | output corrupted (architecture incompatible) |
+
+### Two approaches eliminated
+
+**MoE re-route**: only patch L12–27 MLP — mask the experts pass-1 used, recompute, gate-fuse. 56.7% vs 60%, no gain.
+
+**Soft-token**: `e_soft = Σ p_k·E[w_k]` fed back as an extra thinking position. Blocked by architecture — Qwen4 has a 20.5B PLE n-gram table at layer 2 keyed by token id; decoupling embeddings from input_ids corrupts the representation.
